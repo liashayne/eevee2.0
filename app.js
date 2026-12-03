@@ -121,7 +121,6 @@ const QUESTIONS = [
 let currentIndex = 0;
 const answers = new Array(QUESTIONS.length).fill(null);
 let assetsPreloaded = false;
-let currentResultRole = null;
 let isAdvancing = false;
 
 function getElements() {
@@ -132,10 +131,7 @@ function getElements() {
       calculating: document.getElementById("screen-calculating"),
       result: document.getElementById("screen-result"),
     },
-    btnStart: document.getElementById("btn-start"),
     btnBack: document.getElementById("btn-back"),
-    btnSaveCard: document.getElementById("btn-save-card"),
-    saveStatus: document.getElementById("save-status"),
     progressLabel: document.getElementById("progress-label"),
     progressBar: document.getElementById("progress-bar"),
     progressFill: document.getElementById("progress-fill"),
@@ -146,12 +142,16 @@ function getElements() {
 
 function showScreen(key) {
   const { screens } = getElements();
-  Object.values(screens).forEach((el) => {
-    if (el) el.classList.remove("screen--active");
+  Object.entries(screens).forEach(([name, el]) => {
+    if (!el) return;
+    if (name === key) {
+      el.classList.add("screen--active");
+      el.style.display = "flex";
+    } else {
+      el.classList.remove("screen--active");
+      el.style.display = "none";
+    }
   });
-  if (screens[key]) {
-    screens[key].classList.add("screen--active");
-  }
 }
 
 function preloadAllAssets() {
@@ -179,8 +179,8 @@ function renderQuestion(index) {
   if (progressLabel) progressLabel.textContent = `Question ${step} of ${total}`;
   if (progressBar) progressBar.setAttribute("aria-valuenow", String(step));
   if (progressFill) progressFill.style.width = `${(step / total) * 100}%`;
-
   if (questionText) questionText.textContent = q.question;
+
   if (!optionsList) return;
   optionsList.innerHTML = "";
 
@@ -188,9 +188,6 @@ function renderQuestion(index) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "option-card";
-    if (answers[index] === opt.role) {
-      btn.classList.add("is-selected");
-    }
 
     const badge = document.createElement("span");
     badge.className = "option-letter";
@@ -202,16 +199,18 @@ function renderQuestion(index) {
     btn.appendChild(badge);
     btn.appendChild(label);
 
-    btn.addEventListener("click", () => handleSelectOption(index, opt.role, optIdx));
+    btn.addEventListener("click", () => handleSelectOption(index, opt.role, btn, optIdx));
     optionsList.appendChild(btn);
   });
 }
 
-function handleSelectOption(index, role, optIdx) {
+function handleSelectOption(index, role, clickedBtn, optIdx) {
   if (isAdvancing) return;
   isAdvancing = true;
 
   answers[index] = role;
+  if (clickedBtn) clickedBtn.blur();
+
   const { optionsList } = getElements();
   if (optionsList) {
     optionsList.querySelectorAll(".option-card").forEach((card, i) => {
@@ -255,7 +254,6 @@ function calculateWinner() {
 function startCalculating() {
   showScreen("calculating");
   const winnerRole = calculateWinner();
-  currentResultRole = winnerRole;
   populateResult(winnerRole);
 
   setTimeout(() => {
@@ -265,7 +263,6 @@ function startCalculating() {
 }
 
 function populateResult(roleId) {
-  const { saveStatus } = getElements();
   const hero = PERSONAS[roleId];
   const bestie = PERSONAS[hero.bestieRole];
 
@@ -315,8 +312,6 @@ function populateResult(roleId) {
 
   const tourLinkEl = document.getElementById("result-tour-link");
   if (tourLinkEl) tourLinkEl.href = hero.tourUrl;
-
-  if (saveStatus) saveStatus.textContent = "";
 }
 
 function formatDisplayName(allCapsTitle) {
@@ -327,236 +322,22 @@ function formatDisplayName(allCapsTitle) {
     .join(" ");
 }
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function drawCoverImage(ctx, img, x, y, w, h, offsetYRatio = 0.5) {
-  const imgRatio = img.width / img.height;
-  const boxRatio = w / h;
-  let sx = 0;
-  let sy = 0;
-  let sw = img.width;
-  let sh = img.height;
-
-  if (imgRatio > boxRatio) {
-    sw = img.height * boxRatio;
-    sx = (img.width - sw) / 2;
-  } else {
-    sh = img.width / boxRatio;
-    sy = (img.height - sh) * offsetYRatio;
-  }
-
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-}
-
-function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 6) {
-  const words = text.split(" ");
-  let line = "";
-  let currentY = y;
-  let linesDrawn = 0;
-
-  for (let i = 0; i < words.length; i++) {
-    const testLine = line ? `${line} ${words[i]}` : words[i];
-    if (ctx.measureText(testLine).width > maxWidth && line !== "") {
-      ctx.fillText(line, x, currentY);
-      line = words[i];
-      currentY += lineHeight;
-      linesDrawn += 1;
-      if (linesDrawn >= maxLines) return currentY;
-    } else {
-      line = testLine;
-    }
-  }
-  if (line && linesDrawn < maxLines) {
-    ctx.fillText(line, x, currentY);
-    currentY += lineHeight;
-  }
-  return currentY;
-}
-
-async function generate9x16ShareCard() {
-  const { btnSaveCard, saveStatus } = getElements();
-  if (!currentResultRole) return;
-  if (btnSaveCard) btnSaveCard.disabled = true;
-  if (saveStatus) saveStatus.textContent = "Creating your 9:16 card...";
-
-  try {
-    const hero = PERSONAS[currentResultRole];
-    const bestie = PERSONAS[hero.bestieRole];
-
-    const [heroImg, bestieImg, tourImg] = await Promise.all([
-      loadImage(hero.heroImg),
-      loadImage(bestie.bestieImg),
-      loadImage(hero.tourImg),
-    ]);
-
-    const W = 1080;
-    const H = 1920;
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
-
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, "#f5efe4");
-    bgGrad.addColorStop(0.55, "#e8f0ec");
-    bgGrad.addColorStop(1, "#f2dfd2");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    const pad = 54;
-    const cardX = pad;
-    const cardY = 64;
-    const cardW = W - pad * 2;
-    const cardH = 1130;
-
-    ctx.fillStyle = "#f9f6f0";
-    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 44);
-    ctx.fill();
-
-    const bannerPad = 26;
-    const bannerW = cardW - bannerPad * 2;
-    const bannerH = (bannerW * 9) / 16;
-    const bannerX = cardX + bannerPad;
-    const bannerY = cardY + bannerPad;
-
-    ctx.save();
-    drawRoundedRect(ctx, bannerX, bannerY, bannerW, bannerH, 30);
-    ctx.clip();
-    drawCoverImage(ctx, heroImg, bannerX, bannerY, bannerW, bannerH, 0.5);
-    ctx.restore();
-
-    const textX = bannerX + 10;
-    let cursorY = bannerY + bannerH + 54;
-
-    ctx.fillStyle = "#27302c";
-    ctx.font = "800 54px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(hero.title, textX, cursorY);
-    cursorY += 44;
-
-    ctx.fillStyle = "#4e5d56";
-    ctx.font = "italic 600 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(hero.archetype, textX, cursorY);
-    cursorY += 52;
-
-    let pillX = textX;
-    ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    hero.traits.forEach((trait) => {
-      const tw = ctx.measureText(trait).width + 36;
-      ctx.fillStyle = "#dfeae4";
-      drawRoundedRect(ctx, pillX, cursorY - 28, tw, 44, 22);
-      ctx.fill();
-
-      ctx.fillStyle = "#27302c";
-      ctx.fillText(trait, pillX + 18, cursorY + 2);
-      pillX += tw + 14;
-    });
-    cursorY += 56;
-
-    ctx.fillStyle = "#4e5d56";
-    ctx.font = "400 31px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    wrapText(ctx, hero.description, textX, cursorY, bannerW - 20, 44, 6);
-
-    const splitY = cardY + cardH + 32;
-    const splitH = H - splitY - 64;
-    const gap = 28;
-    const halfW = (cardW - gap) / 2;
-
-    ctx.fillStyle = "#f9f6f0";
-    drawRoundedRect(ctx, cardX, splitY, halfW, splitH, 40);
-    ctx.fill();
-
-    ctx.fillStyle = "#6f7d76";
-    ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("YOUR ECO BESTIE", cardX + 24, splitY + 42);
-
-    const sqSize = halfW - 48;
-    const sqY = splitY + 62;
-    ctx.save();
-    drawRoundedRect(ctx, cardX + 24, sqY, sqSize, sqSize, 26);
-    ctx.clip();
-    drawCoverImage(ctx, bestieImg, cardX + 24, sqY, sqSize, sqSize, 0.22);
-    ctx.restore();
-
-    ctx.fillStyle = "#27302c";
-    ctx.font = "700 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    wrapText(ctx, formatDisplayName(bestie.title), cardX + 24, sqY + sqSize + 42, sqSize, 36, 2);
-
-    const rightX = cardX + halfW + gap;
-    ctx.fillStyle = "#f9f6f0";
-    drawRoundedRect(ctx, rightX, splitY, halfW, splitH, 40);
-    ctx.fill();
-
-    ctx.fillStyle = "#6f7d76";
-    ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("YOUR RECOMMENDED FREE TOUR", rightX + 24, splitY + 42);
-
-    ctx.save();
-    drawRoundedRect(ctx, rightX + 24, sqY, sqSize, sqSize, 26);
-    ctx.clip();
-    drawCoverImage(ctx, tourImg, rightX + 24, sqY, sqSize, sqSize, 0.5);
-    ctx.restore();
-
-    ctx.fillStyle = "#27302c";
-    ctx.font = "700 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    wrapText(ctx, hero.tourName, rightX + 24, sqY + sqSize + 42, sqSize, 36, 2);
-
-    const dataUrl = canvas.toDataURL("image/png");
-    const link = document.createElement("a");
-    link.download = `sustainability-hero-${hero.id.toLowerCase()}.png`;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    if (saveStatus) saveStatus.textContent = "Saved! Check your downloads or photos.";
-  } catch (err) {
-    if (saveStatus) saveStatus.textContent = "Could not export image. Ensure assets are served over HTTP/HTTPS.";
-  } finally {
-    if (btnSaveCard) btnSaveCard.disabled = false;
-  }
-}
-
 document.addEventListener("click", (event) => {
-  const startBtn = event.target.closest("#btn-start");
-  if (startBtn) {
-    preloadAllAssets();
+  if (event.target.closest("#btn-start")) {
+    event.preventDefault();
     currentIndex = 0;
     answers.fill(null);
     isAdvancing = false;
     renderQuestion(0);
     showScreen("quiz");
+    preloadAllAssets();
     return;
   }
 
-  const backBtn = event.target.closest("#btn-back");
-  if (backBtn) {
+  if (event.target.closest("#btn-back")) {
+    event.preventDefault();
     if (isAdvancing || currentIndex === 0) return;
     currentIndex -= 1;
     renderQuestion(currentIndex);
-    return;
-  }
-
-  const saveBtn = event.target.closest("#btn-save-card");
-  if (saveBtn) {
-    generate9x16ShareCard();
   }
 });

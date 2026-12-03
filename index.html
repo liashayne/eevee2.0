@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Subtle tactile paper-grain overlay -->
   <svg class="grain-overlay" aria-hidden="true">
     <filter id="paperGrainFilter">
       <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
@@ -18,12 +19,15 @@
     <rect width="100%" height="100%" filter="url(#paperGrainFilter)" />
   </svg>
 
+  <!-- Diffused ambient blobs behind mobile container -->
   <div class="ambient-backdrop" aria-hidden="true">
     <span class="blob blob-1"></span>
     <span class="blob blob-2"></span>
   </div>
 
+  <!-- Mobile-first centered container -->
   <main class="phone-shell" id="app" aria-live="polite">
+    <!-- Screen 1: Landing -->
     <section id="screen-landing" class="screen screen--active" aria-label="Landing">
       <div class="landing-inner">
         <div class="organic-orb" aria-hidden="true"></div>
@@ -38,6 +42,7 @@
       </div>
     </section>
 
+    <!-- Screen 2: Question Flow -->
     <section id="screen-quiz" class="screen" aria-label="Quiz Question">
       <header class="quiz-header">
         <button type="button" id="btn-back" class="btn-back" aria-label="Go to previous question">
@@ -59,15 +64,18 @@
       </div>
     </section>
 
+    <!-- Screen 3: Calculating Transition -->
     <section id="screen-calculating" class="screen" aria-label="Calculating Result">
       <div class="calculating-inner">
         <div class="pulse-ring" aria-hidden="true"></div>
-        <p class="calculating-text">Weaving your sustainability hero...</p>
+        <p class="calculating-text">Uncovering your sustainability hero</p>
       </div>
     </section>
 
+    <!-- Screen 4: Result Screen -->
     <section id="screen-result" class="screen" aria-label="Your Result">
       <div class="result-scroll">
+        <!-- 1. Top: Hero Banner & Identity Block -->
         <article class="hero-card">
           <div class="hero-banner-frame">
             <img id="result-hero-img" src="" alt="" class="hero-banner-img" />
@@ -80,7 +88,9 @@
           </div>
         </article>
 
+        <!-- 2. Bottom Split Row: Eco Bestie (Left) & Free Tour (Right) -->
         <div class="bottom-split">
+          <!-- Bottom Left: Eco Bestie -->
           <section class="split-card bestie-card" aria-label="Your Eco Bestie">
             <span class="card-kicker">YOUR ECO BESTIE</span>
             <div class="bestie-img-frame">
@@ -89,6 +99,7 @@
             <h3 id="result-bestie-name" class="split-title"></h3>
           </section>
 
+          <!-- Bottom Right: Sustainability Tour -->
           <section class="split-card tour-card" aria-label="Your Recommended Free Tour">
             <span class="card-kicker">YOUR RECOMMENDED FREE TOUR</span>
             <div class="tour-img-frame">
