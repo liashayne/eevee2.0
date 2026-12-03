@@ -167,9 +167,6 @@ body {
   box-shadow: 0 10px 22px rgba(214, 127, 84, 0.28);
 }
 
-.btn--primary:hover {
-  background: linear-gradient(135deg, #e5a37d 0%, var(--accent-apricot-hover) 100%);
-}
 
 .btn--secondary {
   width: 100%;
@@ -182,9 +179,6 @@ body {
   box-shadow: var(--shadow-card);
 }
 
-.btn--secondary:hover {
-  background-color: #d2e2d9;
-}
 
 .btn--apricot {
   background-color: var(--accent-apricot);
@@ -193,9 +187,6 @@ body {
   box-shadow: 0 6px 14px rgba(214, 127, 84, 0.24);
 }
 
-.btn--apricot:hover {
-  background-color: var(--accent-apricot-hover);
-}
 
 .btn--compact {
   width: 100%;
@@ -288,10 +279,6 @@ body {
   transition: background-color 0.18s ease, transform 0.15s ease;
 }
 
-.btn-back:hover {
-  background: var(--surface-seafoam);
-}
-
 .btn-back[hidden] {
   display: none;
 }
@@ -363,11 +350,7 @@ body {
   color: var(--ink-primary);
   transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
-}
 
-.option-card:hover {
-  background-color: var(--surface-seafoam-soft);
-  border-color: rgba(78, 93, 86, 0.28);
 }
 
 .option-card.is-selected {
