@@ -118,34 +118,40 @@ const QUESTIONS = [
   },
 ];
 
-// App state
 let currentIndex = 0;
 const answers = new Array(QUESTIONS.length).fill(null);
 let assetsPreloaded = false;
 let currentResultRole = null;
 let isAdvancing = false;
 
-// DOM refs
-const screens = {
-  landing: document.getElementById("screen-landing"),
-  quiz: document.getElementById("screen-quiz"),
-  calculating: document.getElementById("screen-calculating"),
-  result: document.getElementById("screen-result"),
-};
-
-const btnStart = document.getElementById("btn-start");
-const btnBack = document.getElementById("btn-back");
-const btnSaveCard = document.getElementById("btn-save-card");
-const saveStatus = document.getElementById("save-status");
-const progressLabel = document.getElementById("progress-label");
-const progressBar = document.getElementById("progress-bar");
-const progressFill = document.getElementById("progress-fill");
-const questionText = document.getElementById("question-text");
-const optionsList = document.getElementById("options-list");
+function getElements() {
+  return {
+    screens: {
+      landing: document.getElementById("screen-landing"),
+      quiz: document.getElementById("screen-quiz"),
+      calculating: document.getElementById("screen-calculating"),
+      result: document.getElementById("screen-result"),
+    },
+    btnStart: document.getElementById("btn-start"),
+    btnBack: document.getElementById("btn-back"),
+    btnSaveCard: document.getElementById("btn-save-card"),
+    saveStatus: document.getElementById("save-status"),
+    progressLabel: document.getElementById("progress-label"),
+    progressBar: document.getElementById("progress-bar"),
+    progressFill: document.getElementById("progress-fill"),
+    questionText: document.getElementById("question-text"),
+    optionsList: document.getElementById("options-list"),
+  };
+}
 
 function showScreen(key) {
-  Object.values(screens).forEach((el) => el.classList.remove("screen--active"));
-  screens[key].classList.add("screen--active");
+  const { screens } = getElements();
+  Object.values(screens).forEach((el) => {
+    if (el) el.classList.remove("screen--active");
+  });
+  if (screens[key]) {
+    screens[key].classList.add("screen--active");
+  }
 }
 
 function preloadAllAssets() {
@@ -164,16 +170,18 @@ function preloadAllAssets() {
 }
 
 function renderQuestion(index) {
+  const { btnBack, progressLabel, progressBar, progressFill, questionText, optionsList } = getElements();
   const q = QUESTIONS[index];
   const step = index + 1;
   const total = QUESTIONS.length;
 
-  btnBack.hidden = index === 0;
-  progressLabel.textContent = `Question ${step} of ${total}`;
-  progressBar.setAttribute("aria-valuenow", String(step));
-  progressFill.style.width = `${(step / total) * 100}%`;
+  if (btnBack) btnBack.hidden = index === 0;
+  if (progressLabel) progressLabel.textContent = `Question ${step} of ${total}`;
+  if (progressBar) progressBar.setAttribute("aria-valuenow", String(step));
+  if (progressFill) progressFill.style.width = `${(step / total) * 100}%`;
 
-  questionText.textContent = q.question;
+  if (questionText) questionText.textContent = q.question;
+  if (!optionsList) return;
   optionsList.innerHTML = "";
 
   q.options.forEach((opt, optIdx) => {
@@ -194,19 +202,22 @@ function renderQuestion(index) {
     btn.appendChild(badge);
     btn.appendChild(label);
 
-    btn.addEventListener("click", () => handleSelectOption(index, opt.role, btn, optIdx));
+    btn.addEventListener("click", () => handleSelectOption(index, opt.role, optIdx));
     optionsList.appendChild(btn);
   });
 }
 
-function handleSelectOption(index, role, clickedBtn, optIdx) {
+function handleSelectOption(index, role, optIdx) {
   if (isAdvancing) return;
   isAdvancing = true;
 
   answers[index] = role;
-  optionsList.querySelectorAll(".option-card").forEach((card, i) => {
-    card.classList.toggle("is-selected", i === optIdx);
-  });
+  const { optionsList } = getElements();
+  if (optionsList) {
+    optionsList.querySelectorAll(".option-card").forEach((card, i) => {
+      card.classList.toggle("is-selected", i === optIdx);
+    });
+  }
 
   setTimeout(() => {
     if (index < QUESTIONS.length - 1) {
@@ -234,7 +245,6 @@ function calculateWinner() {
     return topRoles[0];
   }
 
-  // Tie-breaker: Question 1's selected persona
   const q1Role = answers[0];
   if (q1Role && topRoles.includes(q1Role)) {
     return q1Role;
@@ -255,41 +265,58 @@ function startCalculating() {
 }
 
 function populateResult(roleId) {
+  const { saveStatus } = getElements();
   const hero = PERSONAS[roleId];
   const bestie = PERSONAS[hero.bestieRole];
 
   const heroImgEl = document.getElementById("result-hero-img");
-  heroImgEl.src = hero.heroImg;
-  heroImgEl.alt = `${hero.title} illustration`;
+  if (heroImgEl) {
+    heroImgEl.src = hero.heroImg;
+    heroImgEl.alt = `${hero.title} illustration`;
+  }
 
-  document.getElementById("result-title").textContent = hero.title;
-  document.getElementById("result-archetype").textContent = hero.archetype;
+  const titleEl = document.getElementById("result-title");
+  if (titleEl) titleEl.textContent = hero.title;
+
+  const archEl = document.getElementById("result-archetype");
+  if (archEl) archEl.textContent = hero.archetype;
 
   const traitsEl = document.getElementById("result-traits");
-  traitsEl.innerHTML = "";
-  hero.traits.forEach((trait) => {
-    const pill = document.createElement("span");
-    pill.className = "trait-pill";
-    pill.textContent = trait;
-    traitsEl.appendChild(pill);
-  });
+  if (traitsEl) {
+    traitsEl.innerHTML = "";
+    hero.traits.forEach((trait) => {
+      const pill = document.createElement("span");
+      pill.className = "trait-pill";
+      pill.textContent = trait;
+      traitsEl.appendChild(pill);
+    });
+  }
 
-  document.getElementById("result-description").textContent = hero.description;
+  const descEl = document.getElementById("result-description");
+  if (descEl) descEl.textContent = hero.description;
 
   const bestieImgEl = document.getElementById("result-bestie-img");
-  bestieImgEl.src = bestie.bestieImg;
-  bestieImgEl.alt = `${bestie.title} illustration`;
-  document.getElementById("result-bestie-name").textContent = formatDisplayName(bestie.title);
+  if (bestieImgEl) {
+    bestieImgEl.src = bestie.bestieImg;
+    bestieImgEl.alt = `${bestie.title} illustration`;
+  }
+
+  const bestieNameEl = document.getElementById("result-bestie-name");
+  if (bestieNameEl) bestieNameEl.textContent = formatDisplayName(bestie.title);
 
   const tourImgEl = document.getElementById("result-tour-img");
-  tourImgEl.src = hero.tourImg;
-  tourImgEl.alt = hero.tourName;
-  document.getElementById("result-tour-name").textContent = hero.tourName;
+  if (tourImgEl) {
+    tourImgEl.src = hero.tourImg;
+    tourImgEl.alt = hero.tourName;
+  }
+
+  const tourNameEl = document.getElementById("result-tour-name");
+  if (tourNameEl) tourNameEl.textContent = hero.tourName;
 
   const tourLinkEl = document.getElementById("result-tour-link");
-  tourLinkEl.href = hero.tourUrl;
+  if (tourLinkEl) tourLinkEl.href = hero.tourUrl;
 
-  saveStatus.textContent = "";
+  if (saveStatus) saveStatus.textContent = "";
 }
 
 function formatDisplayName(allCapsTitle) {
@@ -366,9 +393,10 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 6) {
 }
 
 async function generate9x16ShareCard() {
+  const { btnSaveCard, saveStatus } = getElements();
   if (!currentResultRole) return;
-  btnSaveCard.disabled = true;
-  saveStatus.textContent = "Creating your 9:16 card...";
+  if (btnSaveCard) btnSaveCard.disabled = true;
+  if (saveStatus) saveStatus.textContent = "Creating your 9:16 card...";
 
   try {
     const hero = PERSONAS[currentResultRole];
@@ -387,7 +415,6 @@ async function generate9x16ShareCard() {
     canvas.height = H;
     const ctx = canvas.getContext("2d");
 
-    // Coastal background
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, "#f5efe4");
     bgGrad.addColorStop(0.55, "#e8f0ec");
@@ -395,7 +422,6 @@ async function generate9x16ShareCard() {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Top Hero & Identity Card
     const pad = 54;
     const cardX = pad;
     const cardY = 64;
@@ -406,7 +432,6 @@ async function generate9x16ShareCard() {
     drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 44);
     ctx.fill();
 
-    // 16:9 Hero image
     const bannerPad = 26;
     const bannerW = cardW - bannerPad * 2;
     const bannerH = (bannerW * 9) / 16;
@@ -419,7 +444,6 @@ async function generate9x16ShareCard() {
     drawCoverImage(ctx, heroImg, bannerX, bannerY, bannerW, bannerH, 0.5);
     ctx.restore();
 
-    // Identity details
     const textX = bannerX + 10;
     let cursorY = bannerY + bannerH + 54;
 
@@ -433,7 +457,6 @@ async function generate9x16ShareCard() {
     ctx.fillText(hero.archetype, textX, cursorY);
     cursorY += 52;
 
-    // 3 Trait Pills
     let pillX = textX;
     ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     hero.traits.forEach((trait) => {
@@ -448,12 +471,10 @@ async function generate9x16ShareCard() {
     });
     cursorY += 56;
 
-    // Description
     ctx.fillStyle = "#4e5d56";
     ctx.font = "400 31px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     wrapText(ctx, hero.description, textX, cursorY, bannerW - 20, 44, 6);
 
-    // Bottom Left: Eco Bestie Card
     const splitY = cardY + cardH + 32;
     const splitH = H - splitY - 64;
     const gap = 28;
@@ -479,7 +500,6 @@ async function generate9x16ShareCard() {
     ctx.font = "700 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     wrapText(ctx, formatDisplayName(bestie.title), cardX + 24, sqY + sqSize + 42, sqSize, 36, 2);
 
-    // Bottom Right: Sustainability Tour Card
     const rightX = cardX + halfW + gap;
     ctx.fillStyle = "#f9f6f0";
     drawRoundedRect(ctx, rightX, splitY, halfW, splitH, 40);
@@ -507,27 +527,36 @@ async function generate9x16ShareCard() {
     link.click();
     document.body.removeChild(link);
 
-    saveStatus.textContent = "Saved! Check your downloads or photos.";
+    if (saveStatus) saveStatus.textContent = "Saved! Check your downloads or photos.";
   } catch (err) {
-    saveStatus.textContent = "Could not export image. Ensure assets are served over HTTP/HTTPS.";
+    if (saveStatus) saveStatus.textContent = "Could not export image. Ensure assets are served over HTTP/HTTPS.";
   } finally {
-    btnSaveCard.disabled = false;
+    if (btnSaveCard) btnSaveCard.disabled = false;
   }
 }
 
-btnStart.addEventListener("click", () => {
-  preloadAllAssets();
-  currentIndex = 0;
-  answers.fill(null);
-  renderQuestion(0);
-  showScreen("quiz");
-});
+document.addEventListener("click", (event) => {
+  const startBtn = event.target.closest("#btn-start");
+  if (startBtn) {
+    preloadAllAssets();
+    currentIndex = 0;
+    answers.fill(null);
+    isAdvancing = false;
+    renderQuestion(0);
+    showScreen("quiz");
+    return;
+  }
 
-btnBack.addEventListener("click", () => {
-  if (isAdvancing || currentIndex === 0) return;
-  currentIndex -= 1;
-  renderQuestion(currentIndex);
-});
+  const backBtn = event.target.closest("#btn-back");
+  if (backBtn) {
+    if (isAdvancing || currentIndex === 0) return;
+    currentIndex -= 1;
+    renderQuestion(currentIndex);
+    return;
+  }
 
-btnSaveCard.addEventListener("click", generate9x16ShareCard);
-```[cite: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  const saveBtn = event.target.closest("#btn-save-card");
+  if (saveBtn) {
+    generate9x16ShareCard();
+  }
+});
